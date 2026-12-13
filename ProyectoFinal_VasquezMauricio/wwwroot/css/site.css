@@ -209,3 +209,36 @@ main {
     font-size: 0.82rem;
     color: #5A6484;
 }
+
+/* Accesibilidad: enlace de salto y diálogo modal nativo <dialog> */
+.skip-link:focus-visible {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 2000;
+    background: var(--amber);
+    color: var(--navy);
+    font-weight: 700;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    text-decoration: none;
+    outline: 3px solid #fff;
+}
+
+:where(a:any-link, button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+}
+
+.confirm-dialog {
+    border: 1px solid #D5DAEA;
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    max-width: 420px;
+    width: calc(100% - 2rem);
+    box-shadow: 0 12px 30px rgba(31, 42, 90, 0.18);
+}
+
+.confirm-dialog::backdrop {
+    background: rgba(22, 32, 74, 0.45);
+}

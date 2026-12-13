@@ -1,0 +1,17 @@
+@using ProyectoFinal.ViewComponents
+@model List<KpiCardItem>
+@{
+    var colClass = Model.Count <= 3 ? "col-md-4" : "col-6 col-md";
+    var centerClass = Model.Count > 3 ? "text-center" : "";
+}
+<div class="row g-3 mb-4" data-widget="indicadores-kpi">
+    @foreach (var item in Model)
+    {
+        <div class="@colClass">
+            <div class="card p-3 h-100 @centerClass">
+                <div class="stat">@item.Valor</div>
+                <div class="text-muted @(Model.Count > 3 ? "small" : "")">@item.Etiqueta</div>
+            </div>
+        </div>
+    }
+</div>

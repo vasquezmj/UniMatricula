@@ -17,7 +17,7 @@ public static class DbInitializer
 
         await db.Database.EnsureCreatedAsync();
 
-        foreach (var rol in new[] { "Admin", "Estudiante" })
+        foreach (var rol in new[] { "Admin", "Estudiante", "Docente" })
         {
             if (!await roleManager.RoleExistsAsync(rol))
                 await roleManager.CreateAsync(new IdentityRole(rol));
@@ -41,15 +41,41 @@ public static class DbInitializer
                 await userManager.AddToRoleAsync(admin, "Admin");
         }
 
-        // Asegurar las 6 carreras del prototipo
+        // Periodos lectivos (tabla de control académico)
+        if (!await db.PeriodosLectivos.AnyAsync())
+        {
+            db.PeriodosLectivos.AddRange(
+                new PeriodoLectivo
+                {
+                    Codigo = "II-2026",
+                    Nombre = "Segundo Cuatrimestre 2026",
+                    FechaInicioMatricula = new DateTime(2026, 5, 1),
+                    FechaCierreMatricula = new DateTime(2026, 5, 20),
+                    Activo = false
+                },
+                new PeriodoLectivo
+                {
+                    Codigo = "III-2026",
+                    Nombre = "Tercer Cuatrimestre 2026",
+                    FechaInicioMatricula = new DateTime(2026, 10, 1),
+                    FechaCierreMatricula = new DateTime(2026, 12, 22),
+                    Activo = true
+                });
+            await db.SaveChangesAsync();
+        }
+        var periodoActivo = await db.PeriodosLectivos.FirstAsync(p => p.Activo);
+
+        // Asegurar las carreras del prototipo + oferta ampliada (8 carreras para paginación)
         var carrerasSeed = new (string Nombre, string Descripcion)[]
         {
-            ("Ingeniería en Sistemas", "Desarrollo de software"),
-            ("Administración de Empresas", "Gestión empresarial"),
-            ("Contaduría Pública", "Contabilidad y finanzas"),
-            ("Mercadeo", "Marca y mercados"),
-            ("Derecho", "Ciencias jurídicas"),
-            ("Psicología", "Comportamiento humano y salud mental")
+            ("Ingeniería en Sistemas", "Desarrollo de software y arquitectura empresarial"),
+            ("Administración de Empresas", "Gestión empresarial y dirección estratégica"),
+            ("Contaduría Pública", "Contabilidad, auditoría y finanzas corporativas"),
+            ("Mercadeo", "Estrategia de marca e inteligencia de mercados"),
+            ("Derecho", "Ciencias jurídicas y normativa aplicable"),
+            ("Psicología", "Comportamiento humano y salud mental"),
+            ("Ingeniería Industrial", "Optimización de procesos, calidad y operaciones"),
+            ("Diseño Gráfico", "Comunicación visual, interfaces y experiencia de usuario")
         };
 
         foreach (var item in carrerasSeed)
@@ -80,6 +106,25 @@ public static class DbInitializer
         }
         await db.SaveChangesAsync();
 
+        // Cuenta de acceso para demostración del rol Docente (M. Vargas)
+        var claveDocente = config["Seed:AccesoDocente"] ?? string.Concat("Profe", 123, "*");
+        if (await userManager.FindByEmailAsync("mvargas@uni.edu") == null)
+        {
+            var userDocente = new ApplicationUser
+            {
+                UserName = "mvargas@uni.edu",
+                Email = "mvargas@uni.edu",
+                EmailConfirmed = true,
+                Nombre = "Marco",
+                Apellidos = "Vargas",
+                Cedula = "1-0987-0654"
+            };
+            if ((await userManager.CreateAsync(userDocente, claveDocente)).Succeeded)
+            {
+                await userManager.AddToRoleAsync(userDocente, "Docente");
+            }
+        }
+
         var carreras = await db.Carreras.ToListAsync();
         var docentes = await db.Docentes.ToListAsync();
 
@@ -92,6 +137,8 @@ public static class DbInitializer
         var mercadeo = BuscarCarrera("Mercadeo");
         var derecho = BuscarCarrera("Derecho");
         var psicologia = BuscarCarrera("Psicología");
+        var industrial = BuscarCarrera("Industrial");
+        var diseno = BuscarCarrera("Diseño");
 
         var dVargas = BuscarDocente("Vargas");
         var dSolano = BuscarDocente("Solano");
@@ -101,15 +148,18 @@ public static class DbInitializer
 
         var cursosSeed = new (string Codigo, string Nombre, int Creditos, string Tipo, int Cupos, Docente? Docente, Carrera?[] Carreras)[]
         {
-            ("SIS-101", "Programación I", 4, "Obligatorio", 12, dVargas, new[] { sistemas }),
+            ("SIS-101", "Programación I", 4, "Obligatorio", 12, dVargas, new[] { sistemas, industrial }),
             ("SIS-110", "Matemática discreta", 3, "Obligatorio", 8, dSolano, new[] { sistemas }),
             ("SIS-120", "Bases de datos", 4, "Obligatorio", 15, dMena, new[] { sistemas }),
-            ("SIS-150", "Inglés técnico", 2, "Electivo", 20, dRojas, new[] { sistemas, admon, conta, mercadeo, derecho, psicologia }),
-            ("SIS-160", "Ética profesional", 2, "Electivo", 0, dAraya, new[] { sistemas, admon, conta, mercadeo, derecho, psicologia }),
-            ("ADM-210", "Contabilidad básica", 3, "Obligatorio", 22, dSolano, new[] { admon, conta, mercadeo }),
-            ("MER-105", "Investigación de mercados", 3, "Obligatorio", 18, dMena, new[] { mercadeo, admon }),
+            ("SIS-210", "Programación Avanzada Web", 4, "Obligatorio", 16, dVargas, new[] { sistemas }),
+            ("SIS-150", "Inglés técnico", 2, "Electivo", 20, dRojas, new[] { sistemas, admon, conta, mercadeo, derecho, psicologia, industrial, diseno }),
+            ("SIS-160", "Ética profesional", 2, "Electivo", 0, dAraya, new[] { sistemas, admon, conta, mercadeo, derecho, psicologia, industrial, diseno }),
+            ("ADM-210", "Contabilidad básica", 3, "Obligatorio", 22, dSolano, new[] { admon, conta, mercadeo, industrial }),
+            ("MER-105", "Investigación de mercados", 3, "Obligatorio", 18, dMena, new[] { mercadeo, admon, diseno }),
             ("DER-101", "Introducción al Derecho", 4, "Obligatorio", 26, dAraya, new[] { derecho }),
-            ("PSI-101", "Psicología general", 4, "Obligatorio", 21, dRojas, new[] { psicologia })
+            ("PSI-101", "Psicología general", 4, "Obligatorio", 21, dRojas, new[] { psicologia }),
+            ("IND-101", "Gestión de operaciones", 4, "Obligatorio", 18, dSolano, new[] { industrial, admon }),
+            ("DIS-101", "Diseño de experiencia UX", 3, "Electivo", 15, dMena, new[] { diseno, sistemas, mercadeo })
         };
 
         foreach (var cs in cursosSeed)
@@ -186,10 +236,35 @@ public static class DbInitializer
             {
                 var prog1 = await db.Cursos.FirstOrDefaultAsync(c => c.Codigo == "SIS-101");
                 var bd = await db.Cursos.FirstOrDefaultAsync(c => c.Codigo == "SIS-120");
+                var fechaSeed = new DateTime(2026, 10, 10, 9, 30, 0);
                 if (ana != null && prog1 != null)
-                    db.Matriculas.Add(new Matricula { EstudianteId = ana.Id, CursoId = prog1.Id, FechaMatricula = new DateTime(2026, 10, 10) });
+                {
+                    db.Matriculas.Add(new Matricula { EstudianteId = ana.Id, CursoId = prog1.Id, PeriodoLectivoId = periodoActivo.Id, FechaMatricula = fechaSeed });
+                    db.HistorialMatriculas.Add(new HistorialMatricula
+                    {
+                        EstudianteId = ana.Id,
+                        CursoId = prog1.Id,
+                        PeriodoCodigo = periodoActivo.Codigo,
+                        Accion = "Inscripción",
+                        Creditos = prog1.Creditos,
+                        Detalle = $"Inscripción confirmada en {prog1.Codigo} ({prog1.Nombre})",
+                        FechaRegistro = fechaSeed
+                    });
+                }
                 if (luis != null && bd != null)
-                    db.Matriculas.Add(new Matricula { EstudianteId = luis.Id, CursoId = bd.Id, FechaMatricula = new DateTime(2026, 10, 10) });
+                {
+                    db.Matriculas.Add(new Matricula { EstudianteId = luis.Id, CursoId = bd.Id, PeriodoLectivoId = periodoActivo.Id, FechaMatricula = fechaSeed });
+                    db.HistorialMatriculas.Add(new HistorialMatricula
+                    {
+                        EstudianteId = luis.Id,
+                        CursoId = bd.Id,
+                        PeriodoCodigo = periodoActivo.Codigo,
+                        Accion = "Inscripción",
+                        Creditos = bd.Creditos,
+                        Detalle = $"Inscripción confirmada en {bd.Codigo} ({bd.Nombre})",
+                        FechaRegistro = fechaSeed
+                    });
+                }
                 await db.SaveChangesAsync();
             }
         }

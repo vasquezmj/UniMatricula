@@ -1,68 +1,121 @@
 @model DashboardAdminViewModel
-@{ ViewData["Title"] = "Panel de administración"; }
+@{
+    ViewData["Title"] = "Panel de administración";
+    var kpis = new[]
+    {
+        new KpiCardItem(Model.Estudiantes.ToString(), "Estudiantes"),
+        new KpiCardItem(Model.Carreras.ToString(), "Carreras"),
+        new KpiCardItem(Model.Cursos.ToString(), "Cursos"),
+        new KpiCardItem(Model.Docentes.ToString(), "Docentes"),
+        new KpiCardItem(Model.Matriculas.ToString(), "Matrículas"),
+        new KpiCardItem(Model.TransaccionesBitacora.ToString(), "Transacciones")
+    };
+}
 
-<h1 class="page-title h3 mb-3">Panel de administración</h1>
-
-<div class="row g-3 mb-4">
-    <div class="col-6 col-md"><div class="card p-3 text-center h-100"><div class="stat">@Model.Estudiantes</div><div class="text-muted small">Estudiantes</div></div></div>
-    <div class="col-6 col-md"><div class="card p-3 text-center h-100"><div class="stat">@Model.Carreras</div><div class="text-muted small">Carreras</div></div></div>
-    <div class="col-6 col-md"><div class="card p-3 text-center h-100"><div class="stat">@Model.Cursos</div><div class="text-muted small">Cursos</div></div></div>
-    <div class="col-6 col-md"><div class="card p-3 text-center h-100"><div class="stat">@Model.Docentes</div><div class="text-muted small">Docentes</div></div></div>
-    <div class="col-12 col-md"><div class="card p-3 text-center h-100"><div class="stat">@Model.Matriculas</div><div class="text-muted small">Matrículas</div></div></div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="page-title h3 mb-0">Panel de administración</h1>
+    <a class="btn btn-outline-primary btn-sm" href="/swagger">Explorar API OpenAPI / Swagger</a>
 </div>
+
+@await Component.InvokeAsync("IndicadoresKpi", new { items = kpis })
 
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <div class="card p-4 action-card-navy h-100">
             <h2 class="h5 fw-bold">Carreras</h2>
-            <p class="text-white-50 mb-3">Crear, editar y eliminar</p>
+            <p class="text-white-50 mb-3">Crear, editar y eliminar por AJAX</p>
             <div class="mt-auto"><a class="btn btn-accent" asp-controller="AdminCarreras" asp-action="Index">Gestionar</a></div>
         </div>
     </div>
     <div class="col-md-4">
         <div class="card p-4 action-card-navy h-100">
             <h2 class="h5 fw-bold">Cursos</h2>
-            <p class="text-white-50 mb-3">Crear, editar y asociar a carreras</p>
+            <p class="text-white-50 mb-3">Crear, filtrar, paginar y asociar a carreras</p>
             <div class="mt-auto"><a class="btn btn-accent" asp-controller="AdminCursos" asp-action="Index">Gestionar</a></div>
         </div>
     </div>
     <div class="col-md-4">
         <div class="card p-4 action-card-navy h-100">
             <h2 class="h5 fw-bold">Profesores</h2>
-            <p class="text-white-50 mb-3">Registrar y asignar a cursos</p>
+            <p class="text-white-50 mb-3">Registrar docentes y asignar a cursos</p>
             <div class="mt-auto"><a class="btn btn-accent" href="/Admin/Profesores">Gestionar</a></div>
         </div>
     </div>
 </div>
 
-<div class="card p-4">
-    <h2 class="h5 fw-bold page-title mb-3">Últimas matrículas</h2>
-    @if (!Model.UltimasMatriculas.Any())
-    {
-        <p class="text-muted mb-0">Aún no se registran matrículas en el sistema.</p>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>Estudiante</th>
-                        <th>Curso</th>
-                        <th>Fecha</th>
-                    </tr>
-                </thead>
-                <tbody>
-                @foreach (var m in Model.UltimasMatriculas)
-                {
-                    <tr>
-                        <td class="fw-semibold">@m.Estudiante</td>
-                        <td>@m.Curso</td>
-                        <td>@m.Fecha.ToString("dd/MM/yyyy")</td>
-                    </tr>
-                }
-                </tbody>
-            </table>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card p-4 h-100">
+            <h2 class="h5 fw-bold page-title mb-3">Últimas matrículas</h2>
+            @if (!Model.UltimasMatriculas.Any())
+            {
+                <p class="text-muted mb-0">Aún no se registran matrículas en el sistema.</p>
+            }
+            else
+            {
+                <div class="table-responsive" role="region" aria-label="Últimas matrículas activas" tabindex="0">
+                    <table class="table align-middle mb-0">
+                        <caption class="visually-hidden">Listado de últimas matrículas activas</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Estudiante</th>
+                                <th scope="col">Curso</th>
+                                <th scope="col">Fecha</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var m in Model.UltimasMatriculas)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@m.Estudiante</td>
+                                <td>@m.Curso</td>
+                                <td>@m.Fecha.ToString("dd/MM/yyyy")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
         </div>
-    }
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card p-4 h-100">
+            <h2 class="h5 fw-bold page-title mb-3">Bitácora de transacciones</h2>
+            @if (!Model.UltimasTransacciones.Any())
+            {
+                <p class="text-muted mb-0">Sin movimientos registrados en la bitácora.</p>
+            }
+            else
+            {
+                <div class="table-responsive" role="region" aria-label="Bitácora de transacciones de matrícula" tabindex="0">
+                    <table class="table align-middle mb-0">
+                        <caption class="visually-hidden">Historial auditable de inscripciones, retiros y comprobantes PDF</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Acción</th>
+                                <th scope="col">Estudiante</th>
+                                <th scope="col">Detalle</th>
+                                <th scope="col">Fecha</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var t in Model.UltimasTransacciones)
+                        {
+                            var badgeClass = t.Accion == "Retiro" ? "bg-danger-subtle text-danger-emphasis"
+                                : t.Accion == "Comprobante PDF" ? "bg-warning-subtle text-dark"
+                                : "bg-success-subtle text-success-emphasis";
+                            <tr>
+                                <td><span class="badge @badgeClass">@t.Accion</span></td>
+                                <td class="fw-semibold">@t.Estudiante</td>
+                                <td class="small">@t.Detalle</td>
+                                <td class="small text-nowrap">@t.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
 </div>

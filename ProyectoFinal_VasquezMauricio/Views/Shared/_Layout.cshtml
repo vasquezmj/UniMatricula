@@ -32,86 +32,105 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-dark app-nav shadow-sm">
-        <div class="container">
-            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
-                <span>UniMatrícula</span>
-            </a>
-            @if (User.IsInRole("Admin"))
-            {
-                <span class="badge badge-admin me-3">ADMIN</span>
-            }
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Alternar menú">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="menu">
-                <ul class="navbar-nav me-auto">
-                    @if (User.IsInRole("Admin"))
-                    {
-                        <li class="nav-item">
-                            <a class="nav-link @(currentController == "AdminPanel" ? "active" : "")" asp-controller="AdminPanel" asp-action="Index">Panel</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(currentController == "AdminCarreras" ? "active" : "")" asp-controller="AdminCarreras" asp-action="Index">Carreras</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(currentController == "AdminCursos" ? "active" : "")" asp-controller="AdminCursos" asp-action="Index">Cursos</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(currentController == "AdminDocentes" ? "active" : "")" href="/Admin/Profesores">Profesores</a>
-                        </li>
-                    }
-                    else if (User.IsInRole("Estudiante"))
-                    {
-                        <li class="nav-item">
-                            <a class="nav-link @(currentController == "Estudiante" ? "active" : "")" asp-controller="Estudiante" asp-action="Index">Inicio</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(currentController == "Carreras" ? "active" : "")" asp-controller="Carreras" asp-action="Index">Carreras</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(currentController == "Matricula" && currentAction == "Index" ? "active" : "")" asp-controller="Matricula" asp-action="Index">Matrícula</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(currentController == "Matricula" && currentAction == "MisCursos" ? "active" : "")" asp-controller="Matricula" asp-action="MisCursos">Mis cursos</a>
-                        </li>
-                    }
-                </ul>
-                <ul class="navbar-nav align-items-center">
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle text-white fw-semibold" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                @nombreMostrar
-                            </a>
-                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                                <li><span class="dropdown-item-text small text-muted">@User.Identity.Name</span></li>
-                                <li><hr class="dropdown-divider" /></li>
-                                <li>
-                                    <form asp-controller="Account" asp-action="Logout" method="post" class="px-2">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger w-100">Cerrar sesión</button>
-                                    </form>
-                                </li>
-                            </ul>
-                        </li>
-                    }
-                    else if (currentController == "Account" && currentAction == "Register")
-                    {
-                        <li class="nav-item">
-                            <a class="btn btn-sm btn-outline-light px-3" asp-controller="Account" asp-action="Login">Iniciar sesión</a>
-                        </li>
-                    }
-                    else if (currentController != "Account")
-                    {
-                        <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Login">Iniciar sesión</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Register">Registrarse</a></li>
-                    }
-                </ul>
+    <header>
+        <a href="#contenido-principal" class="skip-link visually-hidden-focusable">Saltar al contenido principal</a>
+        <nav class="navbar navbar-expand-lg navbar-dark app-nav shadow-sm" aria-label="Principal">
+            <div class="container">
+                <a class="navbar-brand fw-bold d-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
+                    <span>UniMatrícula</span>
+                </a>
+                @if (User.IsInRole("Admin"))
+                {
+                    <span class="badge badge-admin me-3">ADMIN</span>
+                }
+                else if (User.IsInRole("Docente"))
+                {
+                    <span class="badge badge-admin me-3">DOCENTE</span>
+                }
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Alternar menú">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="menu">
+                    <ul class="navbar-nav me-auto">
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "AdminPanel" ? "active" : "")" asp-controller="AdminPanel" asp-action="Index">Panel</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "AdminCarreras" ? "active" : "")" asp-controller="AdminCarreras" asp-action="Index">Carreras</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "AdminCursos" ? "active" : "")" asp-controller="AdminCursos" asp-action="Index">Cursos</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "AdminDocentes" ? "active" : "")" href="/Admin/Profesores">Profesores</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/swagger">API Swagger</a>
+                            </li>
+                        }
+                        else if (User.IsInRole("Docente"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "DocentePanel" ? "active" : "")" href="/Docente">Mi cátedra</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/swagger">API Catálogo</a>
+                            </li>
+                        }
+                        else if (User.IsInRole("Estudiante"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Estudiante" ? "active" : "")" asp-controller="Estudiante" asp-action="Index">Inicio</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Carreras" ? "active" : "")" asp-controller="Carreras" asp-action="Index">Carreras</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Matricula" && currentAction == "Index" ? "active" : "")" asp-controller="Matricula" asp-action="Index">Matrícula</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Matricula" && currentAction == "MisCursos" ? "active" : "")" asp-controller="Matricula" asp-action="MisCursos">Mis cursos</a>
+                            </li>
+                        }
+                    </ul>
+                    <ul class="navbar-nav align-items-center">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-white fw-semibold" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    @nombreMostrar
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                    <li><span class="dropdown-item-text small text-muted">@User.Identity.Name</span></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <form asp-controller="Account" asp-action="Logout" method="post" class="px-2">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger w-100">Cerrar sesión</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </li>
+                        }
+                        else if (currentController == "Account" && currentAction == "Register")
+                        {
+                            <li class="nav-item">
+                                <a class="btn btn-sm btn-outline-light px-3" asp-controller="Account" asp-action="Login">Iniciar sesión</a>
+                            </li>
+                        }
+                        else if (currentController != "Account")
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Login">Iniciar sesión</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Register">Registrarse</a></li>
+                        }
+                    </ul>
+                </div>
             </div>
-        </div>
-    </nav>
+        </nav>
+    </header>
 
-    <main class="container py-4">
+    <main id="contenido-principal" tabindex="-1" class="container py-4">
         @if (TempData["Ok"] != null)
         {
             <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
@@ -129,12 +148,64 @@
         @RenderBody()
     </main>
 
+    <dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmDialogTitle">
+        <h2 id="confirmDialogTitle" class="h5 fw-bold page-title mb-2">Confirmar acción</h2>
+        <p id="confirmDialogMessage" class="text-muted mb-4">¿Deseas continuar con esta operación?</p>
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" id="confirmDialogCancel" class="btn btn-outline-secondary btn-sm px-3">Cancelar</button>
+            <button type="button" id="confirmDialogAccept" class="btn btn-danger btn-sm px-3">Confirmar</button>
+        </div>
+    </dialog>
+
     <footer class="text-center text-muted small py-3">
         UniMatrícula · Proyecto final · SC-601 Programación avanzada · Mauricio Vásquez Loría
     </footer>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            const dlg = document.getElementById('confirmDialog');
+            const msgEl = document.getElementById('confirmDialogMessage');
+            const btnCancel = document.getElementById('confirmDialogCancel');
+            const btnAccept = document.getElementById('confirmDialogAccept');
+            let pendingAction = null;
+
+            window.solicitarConfirmacion = function (mensaje, onConfirm) {
+                if (!dlg || typeof dlg.showModal !== 'function') {
+                    if (window.confirm(mensaje)) onConfirm();
+                    return;
+                }
+                msgEl.textContent = mensaje;
+                pendingAction = onConfirm;
+                dlg.showModal();
+            };
+
+            if (dlg) {
+                btnCancel.addEventListener('click', () => { pendingAction = null; dlg.close(); });
+                btnAccept.addEventListener('click', () => {
+                    const fn = pendingAction;
+                    pendingAction = null;
+                    dlg.close();
+                    if (fn) fn();
+                });
+                dlg.addEventListener('click', (e) => {
+                    if (e.target === dlg) { pendingAction = null; dlg.close(); }
+                });
+            }
+
+            document.addEventListener('submit', function (e) {
+                const form = e.target;
+                if (form && form.dataset && form.dataset.confirm && !form.dataset.confirmed) {
+                    e.preventDefault();
+                    window.solicitarConfirmacion(form.dataset.confirm, () => {
+                        form.dataset.confirmed = 'true';
+                        form.requestSubmit ? form.requestSubmit() : form.submit();
+                    });
+                }
+            });
+        })();
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

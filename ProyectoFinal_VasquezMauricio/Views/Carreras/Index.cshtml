@@ -1,10 +1,19 @@
 @model List<CarreraItemViewModel>
-@{ ViewData["Title"] = "Carreras"; int pagina = ViewBag.Pagina; int total = ViewBag.TotalPaginas; }
+@{
+    ViewData["Title"] = "Carreras";
+    int pagina = ViewBag.Pagina;
+    int total = ViewBag.TotalPaginas;
+    var rutaFiltros = new Dictionary<string, string?>
+    {
+        ["q"] = ViewBag.Q as string
+    };
+}
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <h1 class="page-title mb-0">Elige tu carrera</h1>
-    <form method="get" class="d-flex gap-2">
-        <input name="q" value="@ViewBag.Q" class="form-control" placeholder="Buscar carrera…" style="min-width:240px" />
+    <form method="get" class="d-flex gap-2" role="search">
+        <label for="buscarCarreraInput" class="visually-hidden">Buscar carrera por nombre</label>
+        <input id="buscarCarreraInput" name="q" value="@ViewBag.Q" class="form-control" placeholder="Buscar carrera…" style="min-width:240px" />
         <button class="btn btn-primary">Buscar</button>
     </form>
 </div>
@@ -35,7 +44,7 @@
                     else
                     {
                         <form asp-action="Seleccionar" asp-route-id="@c.Id" method="post">
-                            <button class="btn btn-outline-primary btn-sm w-100">Seleccionar</button>
+                            <button class="btn btn-outline-primary btn-sm w-100" aria-label="Seleccionar carrera @c.Nombre">Seleccionar</button>
                         </form>
                     }
                 </div>
@@ -44,16 +53,13 @@
     }
 </div>
 
-@if (total > 1)
-{
-    <nav class="mt-4" aria-label="Paginación de carreras">
-        <ul class="pagination justify-content-center">
-            @for (int i = 1; i <= total; i++)
-            {
-                <li class="page-item @(i == pagina ? "active" : "")">
-                    <a class="page-link" asp-action="Index" asp-route-q="@ViewBag.Q" asp-route-pagina="@i">@i</a>
-                </li>
-            }
-        </ul>
-    </nav>
-}
+<div class="mt-4">
+    @await Component.InvokeAsync("Paginador", new
+    {
+        paginaActual = pagina,
+        totalPaginas = total,
+        ariaLabel = "Paginación de carreras",
+        accion = "Index",
+        parametrosRuta = rutaFiltros
+    })
+</div>

@@ -1,0 +1,136 @@
+@model DocentePanelViewModel
+@{
+    ViewData["Title"] = "Portal Docente";
+    var kpis = new[]
+    {
+        new KpiCardItem(Model.CursosAsignados.Count.ToString(), "Cursos a cargo"),
+        new KpiCardItem(Model.CursosAsignados.Sum(c => c.Inscritos).ToString(), "Estudiantes matriculados"),
+        new KpiCardItem(Model.CursosAsignados.Sum(c => c.Creditos).ToString(), "Créditos impartidos")
+    };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="page-title h3 mb-1">Portal Docente · @Model.NombreDocente</h1>
+        <span class="carrera-pill">Especialidad: @Model.Especialidad · Periodo @Model.Periodo</span>
+    </div>
+</div>
+
+@await Component.InvokeAsync("IndicadoresKpi", new { items = kpis })
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card p-4 h-100">
+            <h2 class="h5 fw-bold page-title mb-3">Mis cursos asignados</h2>
+            @if (!Model.CursosAsignados.Any())
+            {
+                <p class="text-muted mb-0">Actualmente no tienes cursos asignados en este periodo lectivo.</p>
+            }
+            else
+            {
+                <div class="table-responsive" role="region" aria-label="Cursos asignados al docente" tabindex="0">
+                    <table class="table align-middle mb-2">
+                        <caption class="visually-hidden">Listado de cursos asignados al docente en el periodo activo</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Código</th>
+                                <th scope="col">Curso</th>
+                                <th scope="col">Inscritos</th>
+                                <th scope="col" class="text-end">Nómina</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var c in Model.CursosAsignados)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@c.Codigo</td>
+                                <td>
+                                    <div>@c.Nombre</div>
+                                    <span class="text-muted small">@c.Creditos cr. · @c.Tipo</span>
+                                </td>
+                                <td>@c.Inscritos / @c.CuposTotales</td>
+                                <td class="text-end">
+                                    <button type="button"
+                                            class="btn btn-outline-primary btn-sm btn-ver-nomina"
+                                            data-id="@c.Id"
+                                            aria-label="Ver nómina de @c.Codigo @c.Nombre">
+                                        Ver nómina
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="ajax-hint mb-0">Consulta asíncrona por AJAX sin recargar la página</p>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card p-4 h-100" aria-live="polite">
+            <h2 id="nominaTitulo" class="h5 fw-bold page-title mb-3">Nómina de estudiantes</h2>
+            <div id="nominaContenido">
+                <p class="text-muted mb-0">Selecciona «Ver nómina» en cualquiera de tus cursos para consultar los estudiantes inscritos en tiempo real.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        const titulo = document.getElementById('nominaTitulo');
+        const contenedor = document.getElementById('nominaContenido');
+
+        async function cargarNomina(cursoId) {
+            const res = await fetch(`/Docente/NominaJson/${cursoId}`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!res.ok) {
+                contenedor.innerHTML = '<div class="alert alert-danger mb-0">No fue posible cargar la nómina del curso solicitado.</div>';
+                return;
+            }
+            const data = await res.json();
+            titulo.textContent = `Nómina · ${data.codigo} ${data.nombre} (${data.inscritos}/${data.cupos})`;
+
+            if (!data.estudiantes || data.estudiantes.length === 0) {
+                contenedor.innerHTML = '<p class="text-muted mb-0">Este curso aún no registra estudiantes matriculados.</p>';
+                return;
+            }
+
+            const filas = data.estudiantes.map(e => `
+                <tr>
+                    <td class="fw-semibold">${e.nombre}</td>
+                    <td>${e.cedula}</td>
+                    <td>${e.carrera}</td>
+                    <td>${e.fecha}</td>
+                </tr>`).join('');
+
+            contenedor.innerHTML = `
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Estudiante</th>
+                                <th scope="col">Cédula</th>
+                                <th scope="col">Carrera</th>
+                                <th scope="col">Fecha</th>
+                            </tr>
+                        </thead>
+                        <tbody>${filas}</tbody>
+                    </table>
+                </div>`;
+        }
+
+        document.querySelectorAll('.btn-ver-nomina').forEach(btn => {
+            btn.addEventListener('click', () => cargarNomina(btn.dataset.id));
+        });
+
+        const primerBoton = document.querySelector('.btn-ver-nomina');
+        if (primerBoton) {
+            cargarNomina(primerBoton.dataset.id);
+        }
+    })();
+</script>
+}

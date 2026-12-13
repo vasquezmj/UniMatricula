@@ -131,5 +131,36 @@ public class DashboardAdminViewModel
     public int Cursos { get; set; }
     public int Docentes { get; set; }
     public int Matriculas { get; set; }
+    public int TransaccionesBitacora { get; set; }
     public List<UltimaMatriculaViewModel> UltimasMatriculas { get; set; } = new();
+    public List<HistorialItemViewModel> UltimasTransacciones { get; set; } = new();
+}
+
+public class HistorialItemViewModel
+{
+    public string Estudiante { get; set; } = string.Empty;
+    public string Accion { get; set; } = string.Empty;
+    public string Detalle { get; set; } = string.Empty;
+    public int Creditos { get; set; }
+    public DateTime Fecha { get; set; }
+}
+
+public class DocenteCursoItemViewModel
+{
+    public int Id { get; set; }
+    public string Codigo { get; set; } = string.Empty;
+    public string Nombre { get; set; } = string.Empty;
+    public int Creditos { get; set; }
+    public string Tipo { get; set; } = string.Empty;
+    public int CuposTotales { get; set; }
+    public int Inscritos { get; set; }
+}
+
+public class DocentePanelViewModel
+{
+    public string NombreDocente { get; set; } = string.Empty;
+    public string Correo { get; set; } = string.Empty;
+    public string Especialidad { get; set; } = string.Empty;
+    public string Periodo { get; set; } = "III-2026";
+    public List<DocenteCursoItemViewModel> CursosAsignados { get; set; } = new();
 }

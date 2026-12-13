@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using ProyectoFinal.Data;
 using ProyectoFinal.Models;
 using ProyectoFinal.Models.ViewModels;
+using ProyectoFinal.Services;
 
 namespace ProyectoFinal.Controllers;
 
@@ -91,8 +92,13 @@ public class MatriculaController : Controller
             .Where(c => cursoIds.Contains(c.Id))
             .ToListAsync();
 
+        var periodoActivo = await _db.PeriodosLectivos.FirstOrDefaultAsync(p => p.Activo);
+        var periodoCodigo = periodoActivo?.Codigo ?? "III-2026";
+        var ahora = DateTime.Now;
+
         var errores = new List<string>();
         var nuevos = new List<Matricula>();
+        var bitacora = new List<HistorialMatricula>();
         var totalCreditos = 0;
 
         foreach (var curso in cursos)
@@ -105,7 +111,23 @@ public class MatriculaController : Controller
                 errores.Add($"{curso.Codigo} no tiene cupos disponibles.");
             else
             {
-                nuevos.Add(new Matricula { EstudianteId = userId, CursoId = curso.Id, FechaMatricula = DateTime.Now });
+                nuevos.Add(new Matricula
+                {
+                    EstudianteId = userId,
+                    CursoId = curso.Id,
+                    PeriodoLectivoId = periodoActivo?.Id,
+                    FechaMatricula = ahora
+                });
+                bitacora.Add(new HistorialMatricula
+                {
+                    EstudianteId = userId,
+                    CursoId = curso.Id,
+                    PeriodoCodigo = periodoCodigo,
+                    Accion = "Inscripción",
+                    Creditos = curso.Creditos,
+                    Detalle = $"Inscripción confirmada en {curso.Codigo} ({curso.Nombre})",
+                    FechaRegistro = ahora
+                });
                 totalCreditos += curso.Creditos;
             }
         }
@@ -117,6 +139,7 @@ public class MatriculaController : Controller
         }
 
         _db.Matriculas.AddRange(nuevos);
+        _db.HistorialMatriculas.AddRange(bitacora);
         await _db.SaveChangesAsync();
         TempData["Ok"] = $"✓  ¡Matrícula confirmada! Se inscribieron {nuevos.Count} cursos ({totalCreditos} créditos).";
         return RedirectToAction(nameof(MisCursos));
@@ -133,13 +156,70 @@ public class MatriculaController : Controller
         return View(matriculas);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> ComprobantePdf()
+    {
+        var userId = _userManager.GetUserId(User)!;
+        var user = await _db.Users.Include(u => u.Carrera).FirstAsync(u => u.Id == userId);
+        var matriculas = await _db.Matriculas
+            .Include(m => m.Curso).ThenInclude(c => c!.Docente)
+            .Where(m => m.EstudianteId == userId)
+            .OrderBy(m => m.Curso!.Codigo)
+            .ToListAsync();
+
+        if (matriculas.Count == 0)
+        {
+            TempData["Error"] = "Debes contar con al menos un curso matriculado para descargar el comprobante PDF.";
+            return RedirectToAction(nameof(MisCursos));
+        }
+
+        var periodo = await _db.PeriodosLectivos.FirstOrDefaultAsync(p => p.Activo);
+        var periodoCodigo = periodo?.Codigo ?? "III-2026";
+        var carreraNombre = user.Carrera?.Nombre ?? "Sin carrera asignada";
+
+        var (pdfBytes, codigoVerificacion) = ComprobanteMatriculaPdfService.Generar(
+            user, carreraNombre, periodoCodigo, matriculas);
+
+        _db.HistorialMatriculas.Add(new HistorialMatricula
+        {
+            EstudianteId = userId,
+            CursoId = matriculas.First().CursoId,
+            PeriodoCodigo = periodoCodigo,
+            Accion = "Comprobante PDF",
+            Creditos = matriculas.Sum(m => m.Curso?.Creditos ?? 0),
+            Detalle = $"Emisión de comprobante oficial PDF (Sello {codigoVerificacion})",
+            FechaRegistro = DateTime.Now
+        });
+        await _db.SaveChangesAsync();
+
+        var nombreArchivo = $"Comprobante_Matricula_{periodoCodigo}_{user.Cedula}.pdf";
+        return File(pdfBytes, "application/pdf", nombreArchivo);
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Retirar(int id)
     {
         var userId = _userManager.GetUserId(User)!;
-        var matricula = await _db.Matriculas.FirstOrDefaultAsync(m => m.Id == id && m.EstudianteId == userId);
+        var matricula = await _db.Matriculas
+            .Include(m => m.Curso)
+            .Include(m => m.PeriodoLectivo)
+            .FirstOrDefaultAsync(m => m.Id == id && m.EstudianteId == userId);
         if (matricula == null) return NotFound();
 
+        var periodoCodigo = matricula.PeriodoLectivo?.Codigo
+            ?? (await _db.PeriodosLectivos.FirstOrDefaultAsync(p => p.Activo))?.Codigo
+            ?? "III-2026";
+
+        _db.HistorialMatriculas.Add(new HistorialMatricula
+        {
+            EstudianteId = userId,
+            CursoId = matricula.CursoId,
+            PeriodoCodigo = periodoCodigo,
+            Accion = "Retiro",
+            Creditos = matricula.Curso?.Creditos ?? 0,
+            Detalle = $"Retiro voluntario de {matricula.Curso?.Codigo} ({matricula.Curso?.Nombre})",
+            FechaRegistro = DateTime.Now
+        });
         _db.Matriculas.Remove(matricula);
         await _db.SaveChangesAsync();
         TempData["Ok"] = "Curso retirado correctamente.";

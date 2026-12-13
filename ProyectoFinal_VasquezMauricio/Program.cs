@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ProyectoFinal.Data;
+using ProyectoFinal.Endpoints;
 using ProyectoFinal.Models;
-
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,7 +36,10 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("SoloAdmin", policy => policy.RequireRole("Admin"));
     options.AddPolicy("SoloEstudiante", policy => policy.RequireRole("Estudiante"));
+    options.AddPolicy("SoloDocente", policy => policy.RequireRole("Docente"));
 });
+
+builder.Services.AddOpenApi();
 
 builder.Services.AddControllersWithViews(options =>
 {
@@ -62,6 +65,9 @@ app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapOpenApi();
+app.MapCatalogoApi();
 
 app.MapControllerRoute(
     name: "default",

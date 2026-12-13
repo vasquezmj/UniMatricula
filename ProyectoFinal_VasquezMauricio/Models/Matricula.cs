@@ -11,5 +11,8 @@ public class Matricula
     public int CursoId { get; set; }
     public Curso? Curso { get; set; }
 
+    public int? PeriodoLectivoId { get; set; }
+    public PeriodoLectivo? PeriodoLectivo { get; set; }
+
     public DateTime FechaMatricula { get; set; } = DateTime.Now;
 }
