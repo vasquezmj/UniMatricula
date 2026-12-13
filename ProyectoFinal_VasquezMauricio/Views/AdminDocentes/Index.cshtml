@@ -33,9 +33,13 @@
                         <td>@d.Correo</td>
                         <td>@d.Especialidad</td>
                         <td class="text-end text-nowrap">
-                            <a class="btn btn-outline-primary btn-sm" asp-action="Edit" asp-route-id="@d.Id">Editar</a>
-                            <form asp-action="Delete" asp-route-id="@d.Id" method="post" class="d-inline" onsubmit="return confirm('¿Eliminar este profesor?');">
-                                <button class="btn btn-outline-danger btn-sm">Eliminar</button>
+                            <a class="btn btn-outline-primary btn-sm" asp-action="Edit" asp-route-id="@d.Id" aria-label="Editar @d.Nombre">Editar</a>
+                            <form asp-action="Delete"
+                                  asp-route-id="@d.Id"
+                                  method="post"
+                                  class="d-inline"
+                                  data-confirm="¿Eliminar al profesor @d.Nombre?">
+                                <button class="btn btn-outline-danger btn-sm" aria-label="Eliminar @d.Nombre">Eliminar</button>
                             </form>
                         </td>
                     </tr>

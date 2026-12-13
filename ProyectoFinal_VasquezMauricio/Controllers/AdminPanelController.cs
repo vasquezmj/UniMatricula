@@ -6,7 +6,7 @@ using ProyectoFinal.Models.ViewModels;
 
 namespace ProyectoFinal.Controllers;
 
-/// <summary>Panel de administración (HU-10, HU-16).</summary>
+/// <summary>Panel de administración con métricas globales y bitácora transaccional (HU-10, HU-16).</summary>
 [Authorize(Policy = "SoloAdmin")]
 [Route("Admin")]
 public class AdminPanelController : Controller
@@ -28,12 +28,27 @@ public class AdminPanelController : Controller
             .Include(m => m.Curso)
             .OrderByDescending(m => m.FechaMatricula)
             .ThenByDescending(m => m.Id)
-            .Take(8)
+            .Take(6)
             .Select(m => new UltimaMatriculaViewModel
             {
                 Estudiante = m.Estudiante != null ? (m.Estudiante.Nombre + " " + m.Estudiante.Apellidos).Trim() : "Estudiante",
                 Curso = m.Curso != null ? m.Curso.Nombre : "Curso",
                 Fecha = m.FechaMatricula
+            })
+            .ToListAsync();
+
+        var transacciones = await _db.HistorialMatriculas
+            .Include(h => h.Estudiante)
+            .OrderByDescending(h => h.FechaRegistro)
+            .ThenByDescending(h => h.Id)
+            .Take(8)
+            .Select(h => new HistorialItemViewModel
+            {
+                Estudiante = h.Estudiante != null ? (h.Estudiante.Nombre + " " + h.Estudiante.Apellidos).Trim() : "Usuario",
+                Accion = h.Accion,
+                Detalle = h.Detalle,
+                Creditos = h.Creditos,
+                Fecha = h.FechaRegistro
             })
             .ToListAsync();
 
@@ -44,7 +59,9 @@ public class AdminPanelController : Controller
             Cursos = await _db.Cursos.CountAsync(),
             Docentes = await _db.Docentes.CountAsync(),
             Matriculas = await _db.Matriculas.CountAsync(),
-            UltimasMatriculas = ultimas
+            TransaccionesBitacora = await _db.HistorialMatriculas.CountAsync(),
+            UltimasMatriculas = ultimas,
+            UltimasTransacciones = transacciones
         });
     }
 }

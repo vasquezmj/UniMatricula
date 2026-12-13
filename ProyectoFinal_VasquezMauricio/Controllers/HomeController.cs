@@ -11,6 +11,8 @@ public class HomeController : Controller
 
         if (User.IsInRole("Admin"))
             return RedirectToAction("Index", "AdminPanel");
+        if (User.IsInRole("Docente"))
+            return Redirect("/Docente");
 
         return RedirectToAction("Index", "Estudiante");
     }

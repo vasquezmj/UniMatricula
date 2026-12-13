@@ -1,20 +1,37 @@
 /* ============================================================================
-   PROYECTO FINAL - AVANCE 2: SISTEMA DE MATRÍCULA UNIVERSITARIA (UniMatrícula)
+   PROYECTO FINAL - ENTREGA FINAL: SISTEMA DE MATRÍCULA UNIVERSITARIA (UniMatrícula)
    Curso: SC-601 Programación Avanzada - Universidad Fidélitas
    Estudiante: Mauricio Vásquez Loría (Cédula: 305220648)
    Motor: SQL Server / LocalDB
+   Esquema: 14 tablas relacionales (8 tablas propias del dominio + 6 tablas ASP.NET Identity)
    ============================================================================ */
 
-IF DB_ID(N'UniMatriculaDB') IS NULL
+IF DB_ID(N'UniMatriculaDB_EntregaFinal') IS NULL
 BEGIN
-    CREATE DATABASE [UniMatriculaDB];
+    CREATE DATABASE [UniMatriculaDB_EntregaFinal];
 END
 GO
 
-USE [UniMatriculaDB];
+USE [UniMatriculaDB_EntregaFinal];
 GO
 
--- 1. Tabla de Carreras
+-- 1. Tabla de Periodos Lectivos (Control académico de apertura y cierre de matrícula)
+IF OBJECT_ID(N'[dbo].[PeriodosLectivos]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[PeriodosLectivos] (
+        [Id]                   INT            IDENTITY (1, 1) NOT NULL,
+        [Codigo]               NVARCHAR (20)  NOT NULL,
+        [Nombre]               NVARCHAR (120) NOT NULL,
+        [FechaInicioMatricula] DATETIME2 (7)  NOT NULL,
+        [FechaCierreMatricula] DATETIME2 (7)  NOT NULL,
+        [Activo]               BIT            NOT NULL DEFAULT ((0)),
+        CONSTRAINT [PK_PeriodosLectivos] PRIMARY KEY CLUSTERED ([Id] ASC)
+    );
+    CREATE UNIQUE NONCLUSTERED INDEX [IX_PeriodosLectivos_Codigo] ON [dbo].[PeriodosLectivos]([Codigo] ASC);
+END
+GO
+
+-- 2. Tabla de Carreras Universitarias
 IF OBJECT_ID(N'[dbo].[Carreras]', N'U') IS NULL
 BEGIN
     CREATE TABLE [dbo].[Carreras] (
@@ -27,7 +44,7 @@ BEGIN
 END
 GO
 
--- 2. Tabla de Docentes
+-- 3. Tabla de Docentes
 IF OBJECT_ID(N'[dbo].[Docentes]', N'U') IS NULL
 BEGIN
     CREATE TABLE [dbo].[Docentes] (
@@ -41,7 +58,7 @@ BEGIN
 END
 GO
 
--- 3. Tabla de Cursos
+-- 4. Tabla de Cursos
 IF OBJECT_ID(N'[dbo].[Cursos]', N'U') IS NULL
 BEGIN
     CREATE TABLE [dbo].[Cursos] (
@@ -61,7 +78,7 @@ BEGIN
 END
 GO
 
--- 4. Tabla intermedia CarreraCursos (Relación Muchos a Muchos)
+-- 5. Tabla intermedia CarreraCursos (Relación Muchos a Muchos)
 IF OBJECT_ID(N'[dbo].[CarreraCursos]', N'U') IS NULL
 BEGIN
     CREATE TABLE [dbo].[CarreraCursos] (
@@ -77,7 +94,7 @@ BEGIN
 END
 GO
 
--- 5. Tablas de ASP.NET Core Identity y Tabla Estudiantes (ApplicationUser)
+-- 6. Tabla Estudiantes / Usuarios (ApplicationUser + tablas de ASP.NET Core Identity)
 IF OBJECT_ID(N'[dbo].[AspNetRoles]', N'U') IS NULL
 BEGIN
     CREATE TABLE [dbo].[AspNetRoles] (
@@ -195,41 +212,80 @@ BEGIN
 END
 GO
 
--- 6. Tabla de Matrículas
+-- 7. Tabla Transaccional de Matrículas Activas
 IF OBJECT_ID(N'[dbo].[Matriculas]', N'U') IS NULL
 BEGIN
     CREATE TABLE [dbo].[Matriculas] (
-        [Id]             INT            IDENTITY (1, 1) NOT NULL,
-        [EstudianteId]   NVARCHAR (450) NOT NULL,
-        [CursoId]        INT            NOT NULL,
-        [FechaMatricula] DATETIME2 (7)  NOT NULL,
+        [Id]               INT            IDENTITY (1, 1) NOT NULL,
+        [EstudianteId]     NVARCHAR (450) NOT NULL,
+        [CursoId]          INT            NOT NULL,
+        [PeriodoLectivoId] INT            NULL,
+        [FechaMatricula]   DATETIME2 (7)  NOT NULL,
         CONSTRAINT [PK_Matriculas] PRIMARY KEY CLUSTERED ([Id] ASC),
         CONSTRAINT [FK_Matriculas_Estudiantes_EstudianteId] FOREIGN KEY ([EstudianteId])
             REFERENCES [dbo].[Estudiantes] ([Id]) ON DELETE CASCADE,
         CONSTRAINT [FK_Matriculas_Cursos_CursoId] FOREIGN KEY ([CursoId])
-            REFERENCES [dbo].[Cursos] ([Id]) ON DELETE NO ACTION
+            REFERENCES [dbo].[Cursos] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_Matriculas_PeriodosLectivos_PeriodoLectivoId] FOREIGN KEY ([PeriodoLectivoId])
+            REFERENCES [dbo].[PeriodosLectivos] ([Id]) ON DELETE SET NULL
     );
     CREATE UNIQUE NONCLUSTERED INDEX [IX_Matriculas_EstudianteId_CursoId] ON [dbo].[Matriculas]([EstudianteId] ASC, [CursoId] ASC);
     CREATE NONCLUSTERED INDEX [IX_Matriculas_CursoId] ON [dbo].[Matriculas]([CursoId] ASC);
+    CREATE NONCLUSTERED INDEX [IX_Matriculas_PeriodoLectivoId] ON [dbo].[Matriculas]([PeriodoLectivoId] ASC);
+END
+GO
+
+-- 8. Tabla Transaccional de Bitácora Auditable (HistorialMatriculas)
+IF OBJECT_ID(N'[dbo].[HistorialMatriculas]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[HistorialMatriculas] (
+        [Id]            INT            IDENTITY (1, 1) NOT NULL,
+        [EstudianteId]  NVARCHAR (450) NOT NULL,
+        [CursoId]       INT            NULL,
+        [PeriodoCodigo] NVARCHAR (20)  NOT NULL,
+        [Accion]        NVARCHAR (40)  NOT NULL,
+        [Creditos]      INT            NOT NULL,
+        [Detalle]       NVARCHAR (300) NOT NULL,
+        [FechaRegistro] DATETIME2 (7)  NOT NULL,
+        CONSTRAINT [PK_HistorialMatriculas] PRIMARY KEY CLUSTERED ([Id] ASC),
+        CONSTRAINT [FK_HistorialMatriculas_Estudiantes_EstudianteId] FOREIGN KEY ([EstudianteId])
+            REFERENCES [dbo].[Estudiantes] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_HistorialMatriculas_Cursos_CursoId] FOREIGN KEY ([CursoId])
+            REFERENCES [dbo].[Cursos] ([Id]) ON DELETE SET NULL
+    );
+    CREATE NONCLUSTERED INDEX [IX_HistorialMatriculas_FechaRegistro] ON [dbo].[HistorialMatriculas]([FechaRegistro] ASC);
+    CREATE NONCLUSTERED INDEX [IX_HistorialMatriculas_EstudianteId] ON [dbo].[HistorialMatriculas]([EstudianteId] ASC);
 END
 GO
 
 -- ============================================================================
--- DATOS SEMILLA INICIALES (Carreras, Docentes, Cursos y Asociaciones)
+-- DATOS SEMILLA INICIALES (Periodos, 8 Carreras, 5 Docentes, 12 Cursos y Asociaciones)
 -- Nota: Al iniciar la aplicación, DbInitializer.cs también verifica e inserta
--- automáticamente los roles, el administrador, estudiantes de prueba y cursos.
+-- automáticamente los roles (Admin, Estudiante, Docente), cuentas semilla y bitácora.
 -- ============================================================================
+
+IF NOT EXISTS (SELECT 1 FROM [dbo].[PeriodosLectivos])
+BEGIN
+    SET IDENTITY_INSERT [dbo].[PeriodosLectivos] ON;
+    INSERT INTO [dbo].[PeriodosLectivos] ([Id], [Codigo], [Nombre], [FechaInicioMatricula], [FechaCierreMatricula], [Activo]) VALUES
+        (1, N'II-2026', N'Segundo Cuatrimestre 2026', '2026-05-01T00:00:00', '2026-05-20T23:59:59', 0),
+        (2, N'III-2026', N'Tercer Cuatrimestre 2026', '2026-10-01T00:00:00', '2026-12-22T23:59:59', 1);
+    SET IDENTITY_INSERT [dbo].[PeriodosLectivos] OFF;
+END
+GO
 
 IF NOT EXISTS (SELECT 1 FROM [dbo].[Carreras])
 BEGIN
     SET IDENTITY_INSERT [dbo].[Carreras] ON;
     INSERT INTO [dbo].[Carreras] ([Id], [Nombre], [Descripcion], [Activa]) VALUES
-        (1, N'Ingeniería en Sistemas', N'Desarrollo de software', 1),
-        (2, N'Administración de Empresas', N'Gestión empresarial', 1),
-        (3, N'Contaduría Pública', N'Contabilidad y finanzas', 1),
-        (4, N'Mercadeo', N'Marca y mercados', 1),
-        (5, N'Derecho', N'Ciencias jurídicas', 1),
-        (6, N'Psicología', N'Comportamiento humano y salud mental', 1);
+        (1, N'Ingeniería en Sistemas', N'Desarrollo de software y arquitectura empresarial', 1),
+        (2, N'Administración de Empresas', N'Gestión empresarial y dirección estratégica', 1),
+        (3, N'Contaduría Pública', N'Contabilidad, auditoría y finanzas corporativas', 1),
+        (4, N'Mercadeo', N'Estrategia de marca e inteligencia de mercados', 1),
+        (5, N'Derecho', N'Ciencias jurídicas y normativa aplicable', 1),
+        (6, N'Psicología', N'Comportamiento humano y salud mental', 1),
+        (7, N'Ingeniería Industrial', N'Optimización de procesos, calidad y operaciones', 1),
+        (8, N'Diseño Gráfico', N'Comunicación visual, interfaces y experiencia de usuario', 1);
     SET IDENTITY_INSERT [dbo].[Carreras] OFF;
 END
 GO
@@ -251,23 +307,28 @@ IF NOT EXISTS (SELECT 1 FROM [dbo].[Cursos])
 BEGIN
     SET IDENTITY_INSERT [dbo].[Cursos] ON;
     INSERT INTO [dbo].[Cursos] ([Id], [Codigo], [Nombre], [Creditos], [Tipo], [Cupos], [DocenteId]) VALUES
-        (1, N'SIS-101', N'Programación I', 4, N'Obligatorio', 12, 1),
-        (2, N'SIS-110', N'Matemática discreta', 3, N'Obligatorio', 8, 2),
-        (3, N'SIS-120', N'Bases de datos', 4, N'Obligatorio', 15, 3),
-        (4, N'SIS-150', N'Inglés técnico', 2, N'Electivo', 20, 4),
-        (5, N'SIS-160', N'Ética profesional', 2, N'Electivo', 0, 5),
-        (6, N'ADM-210', N'Contabilidad básica', 3, N'Obligatorio', 22, 2),
-        (7, N'MER-105', N'Investigación de mercados', 3, N'Obligatorio', 18, 3),
-        (8, N'DER-101', N'Introducción al Derecho', 4, N'Obligatorio', 26, 5),
-        (9, N'PSI-101', N'Psicología general', 4, N'Obligatorio', 21, 4);
+        (1,  N'SIS-101', N'Programación I', 4, N'Obligatorio', 12, 1),
+        (2,  N'SIS-110', N'Matemática discreta', 3, N'Obligatorio', 8, 2),
+        (3,  N'SIS-120', N'Bases de datos', 4, N'Obligatorio', 15, 3),
+        (4,  N'SIS-210', N'Programación Avanzada Web', 4, N'Obligatorio', 16, 1),
+        (5,  N'SIS-150', N'Inglés técnico', 2, N'Electivo', 20, 4),
+        (6,  N'SIS-160', N'Ética profesional', 2, N'Electivo', 0, 5),
+        (7,  N'ADM-210', N'Contabilidad básica', 3, N'Obligatorio', 22, 2),
+        (8,  N'MER-105', N'Investigación de mercados', 3, N'Obligatorio', 18, 3),
+        (9,  N'DER-101', N'Introducción al Derecho', 4, N'Obligatorio', 26, 5),
+        (10, N'PSI-101', N'Psicología general', 4, N'Obligatorio', 21, 4),
+        (11, N'IND-101', N'Gestión de operaciones', 4, N'Obligatorio', 18, 2),
+        (12, N'DIS-101', N'Diseño de experiencia UX', 3, N'Electivo', 15, 3);
     SET IDENTITY_INSERT [dbo].[Cursos] OFF;
 
     INSERT INTO [dbo].[CarreraCursos] ([CarreraId], [CursoId]) VALUES
-        (1, 1), (1, 2), (1, 3), (1, 4), (1, 5),
-        (2, 4), (2, 5), (2, 6), (2, 7),
-        (3, 4), (3, 5), (3, 6),
-        (4, 4), (4, 5), (4, 6), (4, 7),
-        (5, 4), (5, 5), (5, 8),
-        (6, 4), (6, 5), (6, 9);
+        (1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 12),
+        (2, 5), (2, 6), (2, 7), (2, 8), (2, 11),
+        (3, 5), (3, 6), (3, 7),
+        (4, 5), (4, 6), (4, 7), (4, 8), (4, 12),
+        (5, 5), (5, 6), (5, 9),
+        (6, 5), (6, 6), (6, 10),
+        (7, 1), (7, 5), (7, 6), (7, 7), (7, 11),
+        (8, 5), (8, 6), (8, 8), (8, 12);
 END
 GO

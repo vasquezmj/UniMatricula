@@ -1,0 +1,51 @@
+@using ProyectoFinal.ViewComponents
+@model PaginadorModel
+
+@if (Model.TotalPaginas > 1)
+{
+    <nav aria-label="@Model.AriaLabel" data-widget="paginador">
+        <ul class="pagination pagination-sm mb-0 justify-content-center">
+            @{
+                Dictionary<string, string?> RutaConPagina(int p)
+                {
+                    var dict = new Dictionary<string, string?>(Model.ParametrosRuta)
+                    {
+                        ["pagina"] = p.ToString()
+                    };
+                    return dict;
+                }
+            }
+            <li class="page-item @(Model.PaginaActual <= 1 ? "disabled" : "")">
+                <a class="page-link"
+                   asp-action="@Model.Accion"
+                   asp-all-route-data="RutaConPagina(Math.Max(1, Model.PaginaActual - 1))"
+                   aria-label="Página anterior">‹</a>
+            </li>
+            @for (int i = 1; i <= Model.TotalPaginas; i++)
+            {
+                var esActual = i == Model.PaginaActual;
+                <li class="page-item @(esActual ? "active" : "")">
+                    @if (esActual)
+                    {
+                        <a class="page-link"
+                           asp-action="@Model.Accion"
+                           asp-all-route-data="RutaConPagina(i)"
+                           aria-current="page">@i</a>
+                    }
+                    else
+                    {
+                        <a class="page-link"
+                           asp-action="@Model.Accion"
+                           asp-all-route-data="RutaConPagina(i)">@i</a>
+                    }
+                </li>
+            }
+            <li class="page-item @(Model.PaginaActual >= Model.TotalPaginas ? "disabled" : "")">
+                <a class="page-link"
+                   asp-action="@Model.Accion"
+                   asp-all-route-data="RutaConPagina(Math.Min(Model.TotalPaginas, Model.PaginaActual + 1))"
+                   aria-label="Página siguiente">›</a>
+            </li>
+        </ul>
+    </nav>
+}

@@ -38,6 +38,8 @@ public class EstudianteController : Controller
             ? user.NombreCompleto
             : user.Nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? user.Nombre;
 
+        var periodoActivo = await _db.PeriodosLectivos.FirstOrDefaultAsync(p => p.Activo);
+
         return View(new EstudiantePanelViewModel
         {
             Nombre = primerNombre,
@@ -45,7 +47,7 @@ public class EstudianteController : Controller
             Carrera = user.Carrera?.Nombre,
             Creditos = matriculas.Sum(),
             Cursos = matriculas.Count,
-            Periodo = "III-2026"
+            Periodo = periodoActivo?.Codigo ?? "III-2026"
         });
     }
 }

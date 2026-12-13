@@ -1,80 +1,70 @@
-# 🎓 UniMatrícula — Sistema de Matrícula Universitaria
+# 🎓 UniMatrícula — Sistema de Matrícula Universitaria (Entrega Final)
 
 **Curso:** SC-601 Programación Avanzada · Universidad Fidélitas  
 **Profesor:** Lenin Ortega Jiménez  
 **Estudiante:** Mauricio Vásquez Loría  
 **Identificación:** 305220648  
-**Entregable:** Avance 2 — Proyecto Final  
+**Entregable:** Entrega Final — Proyecto Final (`ProyectoFinal_VasquezMauricio`)  
 
 ---
 
 ## 📋 Descripción del Proyecto
 
-**UniMatrícula** es un sistema funcional de matrícula universitaria desarrollado con **ASP.NET Core MVC**, **Entity Framework Core (SQL Server)** y **ASP.NET Core Identity**. Permite gestionar de manera integral estudiantes, carreras, cursos, docentes y matrículas, diferenciando el flujo e interfaz según el rol del usuario (**Estudiante** o **Administrador**) y siguiendo fielmente el prototipo definido en el Avance 1.
+**UniMatrícula** es un sistema web integral de matrícula universitaria desarrollado con **ASP.NET Core MVC (.NET 10)**, **Entity Framework Core (SQL Server / Code First)** y **ASP.NET Core Identity**. Gestiona estudiantes, docentes, carreras, cursos, periodos lectivos, matrículas y auditoría transaccional en tiempo real, diferenciando permisos y flujos para tres roles (**Estudiante**, **Docente** y **Administrador**) e integrando generación administrada de comprobantes oficiales PDF firmados con `SHA-256` y documentación interactiva OpenAPI / Swagger.
 
 ---
 
-## 🚀 Tecnologías Utilizadas
+## 🚀 Tecnologías e Innovaciones Implementadas
 
-* **Framework Backend / Web:** ASP.NET Core MVC (.NET 10.0)
-* **ORM y Acceso a Datos:** Entity Framework Core (Code First + SQL Server / LocalDB)
-* **Seguridad y Autenticación:** ASP.NET Core Identity con roles (`Admin`, `Estudiante`) y políticas de autorización (`SoloAdmin`, `SoloEstudiante`)
-* **Frontend:** Razor Views, Bootstrap 5.3, jQuery, jQuery Unobtrusive Validation y `fetch` AJAX
-
----
-
-## 🗄️ Estructura de Base de Datos
-
-El modelo relacional en [`ApplicationDbContext.cs`](ProyectoFinal_VasquezMauricio/Data/ApplicationDbContext.cs) incluye las tablas principales solicitadas:
-
-1. **`Estudiantes`** (`ApplicationUser` extendiendo `IdentityUser`): Nombre, Apellidos, Cédula única, Correo electrónico y relación con `Carrera`.
-2. **`Carreras`**: Nombre, Descripción, Estado activa/inactiva y relación con estudiantes y cursos.
-3. **`Cursos`**: Código único, Nombre, Créditos, Tipo (`Obligatorio` / `Electivo`), Cupos y Docente asignado.
-4. **`Docentes`**: Nombre, Correo único, Especialidad y cursos a cargo.
-5. **`Matriculas`**: Relación entre estudiante y curso con índice compuesto único `(EstudianteId, CursoId)` y fecha de inscripción.
-6. **`CarreraCursos`**: Tabla intermedia muchos-a-muchos para asociar cursos a una o varias carreras.
-
-El script completo de creación y datos semilla se encuentra en [`BaseDatos/UniMatricula_BaseDatos.sql`](BaseDatos/UniMatricula_BaseDatos.sql). Además, al iniciar la aplicación, [`DbInitializer.cs`](ProyectoFinal_VasquezMauricio/Data/DbInitializer.cs) crea la base de datos automáticamente e inserta los datos iniciales si no existen.
+* **Backend y Arquitectura:** ASP.NET Core MVC (.NET 10.0) + Minimal API REST (`/api/catalogo`)
+* **Persistencia Relacional:** Entity Framework Core 10 (Code First + SQL Server LocalDB, **14 tablas**: 8 de dominio + 6 de Identity)
+* **Seguridad:** ASP.NET Core Identity con tres roles (`Estudiante`, `Docente`, `Admin`), políticas (`SoloEstudiante`, `SoloDocente`, `SoloAdmin`) y protección Anti-Forgery
+* **Interfaz Dinámica y Accesibilidad:** Razor Views, **3 Custom Widgets (`ViewComponents`)** (`EstadoPeriodo`, `IndicadoresKpi`, `Paginador`), Fetch AJAX sin recarga, diálogo modal nativo HTML5 `<dialog>` y tablas semánticas WCAG 2.1
+* **Tecnologías Investigadas:**
+  * **PDFsharp 6.2 + Criptografía SHA-256:** Emisión vectorial en memoria del Comprobante Oficial de Matrícula en PDF (`/Matricula/ComprobantePdf`) con sello único de verificación
+  * **OpenAPI 3.1 + Swagger UI:** Documentación interactiva y pruebas en vivo en `/swagger` (`/openapi/v1.json`)
+* **Calidad y Pruebas:** Suite automatizada de **12 pruebas de integración en `xUnit`** ([`ProyectoFinal_VasquezMauricio.Tests`](ProyectoFinal_VasquezMauricio.Tests)) con `WebApplicationFactory<Program>` y SQLite relacional en memoria
 
 ---
 
-## 🖥️ Módulos y Pantallas Implementadas
+## 🗄️ Estructura de Base de Datos (8 Tablas de Dominio + 6 Identity)
 
-### Rol Estudiante
-* **Inicio de sesión (`/Account/Login`):** Diseño dividido con panel institucional y redirección automática según el rol (HU-02, HU-10).
-* **Registro de estudiante (`/Account/Register`):** Validación en cliente y servidor con selección de carrera desde el registro (HU-01, HU-03).
-* **Panel del estudiante (`/Estudiante/Inicio`):** Resumen de carrera activa, créditos matriculados, cursos inscritos y periodo `III-2026` (HU-09).
-* **Selección de carrera (`/Carreras`):** Tarjetas con inicial circular, cantidad de cursos, buscador y paginación (HU-03, HU-04).
-* **Matrícula de cursos (`/Matricula`):** Filtros dinámicos por AJAX (búsqueda, créditos y tipo), validación de cupos y panel lateral **Resumen** en vivo con cálculo de créditos (HU-05, HU-06, HU-07).
-* **Mis cursos (`/Matricula/MisCursos`):** Confirmación de matrícula, listado de cursos inscritos y opción para retirar cursos (HU-07, HU-08).
+Definida en [`ApplicationDbContext.cs`](ProyectoFinal_VasquezMauricio/Data/ApplicationDbContext.cs) y en [`BaseDatos/UniMatricula_BaseDatos.sql`](BaseDatos/UniMatricula_BaseDatos.sql):
 
-### Rol Administrador
-* **Panel de administración (`/Admin`):** Indicadores globales (Estudiantes, Carreras, Cursos, Docentes, Matrículas), accesos rápidos y tabla de **Últimas matrículas** (HU-10, HU-16).
-* **Gestión de carreras (`/Admin/Carreras`):** Tabla y formulario lateral (**Nueva carrera / Editar carrera**) con actualización mediante AJAX y protección contra borrado de carreras con estudiantes (HU-11).
-* **Gestión de cursos (`/Admin/Cursos`):** CRUD completo con filtros, paginación y panel lateral **Asociar cursos a una carrera** mediante AJAX (HU-12, HU-13).
-* **Gestión de profesores (`/Admin/Profesores`):** CRUD de docentes y panel lateral **Asignar profesor** a cursos por carrera con historial de asignaciones recientes (HU-14, HU-15).
+1. **`Estudiantes`** (`ApplicationUser` extendiendo `IdentityUser`): Credenciales, nombre completo, cédula y relación con `Carrera`.
+2. **`Carreras`**: Catálogo de programas universitarios con protección `DeleteBehavior.Restrict`.
+3. **`Cursos`**: Código único, nombre, créditos, tipo (`Obligatorio` / `Electivo`), cupos y docente asignado.
+4. **`Docentes`**: Directorio del profesorado vinculado por correo institucional al Portal Docente.
+5. **`CarreraCursos`**: Tabla asociativa muchos-a-muchos (`N:M`) entre carreras y cursos.
+6. **`PeriodosLectivos`**: Control académico de apertura, vigencia y cierre del ciclo activo (`III-2026`).
+7. **`Matriculas`**: Tabla transaccional operativa con índice único compuesto `(EstudianteId, CursoId)`.
+8. **`HistorialMatriculas`**: Bitácora transaccional auditable de cada *Inscripción*, *Retiro* y emisión de *Comprobante PDF*.
 
 ---
 
-## 🔑 Cuentas de Prueba (Semilla Automática)
+## 📄 Documentación Científica IEEE
 
-Al ejecutar el proyecto por primera vez, el sistema carga automáticamente las siguientes cuentas de prueba:
-
-| Rol | Correo electrónico | Clave de acceso |
-| :--- | :--- | :--- |
-| **Administrador** | `admin@unimatricula.com` | `Admin` seguido de `123*` |
-| **Estudiante (Demo)** | `ana.mora@correo.com` | `Estu` seguido de `123*` |
-
-*(También puedes registrar cualquier estudiante nuevo desde `/Account/Register`).*
+* **Artículo Técnico IEEE (PDF):** [`Documentacion/Articulo_IEEE_ProyectoFinal_VasquezMauricio.pdf`](Documentacion/Articulo_IEEE_ProyectoFinal_VasquezMauricio.pdf)
 
 ---
 
-## ⚙️ Instrucciones de Ejecución
+## 🔑 Cuentas Semilla de Demostración (Carga Automática)
 
-1. Clonar el repositorio o descomprimir la carpeta `/Proyecto`.
-2. Abrir la solución `ProyectoFinal_VasquezMauricio.slnx` en **Visual Studio 2022 / 2026** (o ejecutar desde terminal con .NET SDK).
-3. Ejecutar el proyecto:
-   ```bash
-   dotnet run --project ProyectoFinal_VasquezMauricio/ProyectoFinal_VasquezMauricio.csproj
-   ```
-4. La base de datos en **SQL Server LocalDB** se creará e inicializará automáticamente al arrancar la aplicación.
+| Rol | Correo electrónico | Clave de acceso | Portal principal |
+| :--- | :--- | :--- | :--- |
+| **Estudiante** | `ana.mora@correo.com` | `Estu` seguido de `123*` | `/Estudiante`, `/Carreras`, `/Matricula`, `/Matricula/MisCursos` |
+| **Docente** | `mvargas@uni.edu` | `Profe` seguido de `123*` | `/Docente` (cátedra y nómina estudiantil AJAX) |
+| **Administrador** | `admin@unimatricula.com` | `Admin` seguido de `123*` | `/Admin`, `/Admin/Carreras`, `/Admin/Cursos`, `/Admin/Profesores` |
+| **Swagger / OpenAPI** | *(Acceso interactivo)* | — | `/swagger` y `/openapi/v1.json` |
+
+---
+
+## ⚙️ Ejecución y Pruebas Automatizadas
+
+```bash
+# Ejecutar las 12 pruebas de integración (xUnit)
+dotnet test
+
+# Iniciar la aplicación web en http://localhost:5155
+dotnet run --project ProyectoFinal_VasquezMauricio/ProyectoFinal_VasquezMauricio.csproj --launch-profile http
+```

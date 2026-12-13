@@ -13,6 +13,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Docente> Docentes => Set<Docente>();
     public DbSet<Matricula> Matriculas => Set<Matricula>();
     public DbSet<CarreraCurso> CarreraCursos => Set<CarreraCurso>();
+    public DbSet<PeriodoLectivo> PeriodosLectivos => Set<PeriodoLectivo>();
+    public DbSet<HistorialMatricula> HistorialMatriculas => Set<HistorialMatricula>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -54,6 +56,24 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .HasForeignKey(m => m.EstudianteId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(m => m.Curso).WithMany(c => c.Matriculas)
                 .HasForeignKey(m => m.CursoId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(m => m.PeriodoLectivo).WithMany(p => p.Matriculas)
+                .HasForeignKey(m => m.PeriodoLectivoId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<PeriodoLectivo>(e =>
+        {
+            e.ToTable("PeriodosLectivos");
+            e.HasIndex(p => p.Codigo).IsUnique();
+        });
+
+        builder.Entity<HistorialMatricula>(e =>
+        {
+            e.ToTable("HistorialMatriculas");
+            e.HasIndex(h => h.FechaRegistro);
+            e.HasOne(h => h.Estudiante).WithMany()
+                .HasForeignKey(h => h.EstudianteId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(h => h.Curso).WithMany()
+                .HasForeignKey(h => h.CursoId).OnDelete(DeleteBehavior.SetNull);
         });
     }
 }

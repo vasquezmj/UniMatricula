@@ -1,0 +1,17 @@
+@model PeriodoLectivo?
+<div class="matricula-banner mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2"
+     data-widget="estado-periodo"
+     role="status">
+    @if (Model != null)
+    {
+        <div>
+            <strong>@Model.Nombre (@Model.Codigo):</strong>
+            Matrícula abierta hasta el @Model.FechaCierreMatricula.ToString("dd/MM/yyyy"). ¡Inscribe tus cursos a tiempo!
+        </div>
+        <span class="badge badge-admin">PERIODO ACTIVO</span>
+    }
+    else
+    {
+        <div>Periodo lectivo III-2026 habilitado para consulta e inscripción de cursos.</div>
+    }
+</div>

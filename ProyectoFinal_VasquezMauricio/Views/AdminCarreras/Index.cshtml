@@ -123,17 +123,20 @@
             });
 
             document.querySelectorAll('.btn-eliminar').forEach(btn => {
-                btn.addEventListener('click', async function () {
-                    if (!confirm(`¿Eliminar la carrera "${this.dataset.nombre}"?`)) return;
-                    const fd = new FormData();
-                    fd.append('__RequestVerificationToken', token);
-                    const res = await fetch(`/Admin/Carreras/EliminarAjax/${this.dataset.id}`, {
-                        method: 'POST',
-                        body: fd
+                btn.addEventListener('click', function () {
+                    const idEliminar = this.dataset.id;
+                    const nombreEliminar = this.dataset.nombre;
+                    window.solicitarConfirmacion(`¿Eliminar la carrera "${nombreEliminar}"?`, async () => {
+                        const fd = new FormData();
+                        fd.append('__RequestVerificationToken', token);
+                        const res = await fetch(`/Admin/Carreras/EliminarAjax/${idEliminar}`, {
+                            method: 'POST',
+                            body: fd
+                        });
+                        const json = await res.json();
+                        mostrarAlerta(json.mensaje, res.ok);
+                        if (res.ok) await recargarTabla();
                     });
-                    const json = await res.json();
-                    mostrarAlerta(json.mensaje, res.ok);
-                    if (res.ok) await recargarTabla();
                 });
             });
         }

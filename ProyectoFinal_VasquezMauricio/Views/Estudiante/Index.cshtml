@@ -1,5 +1,13 @@
 @model EstudiantePanelViewModel
-@{ ViewData["Title"] = "Inicio"; }
+@{
+    ViewData["Title"] = "Inicio";
+    var kpis = new[]
+    {
+        new KpiCardItem(Model.Creditos.ToString(), "Créditos matriculados"),
+        new KpiCardItem(Model.Cursos.ToString(), "Cursos inscritos"),
+        new KpiCardItem(Model.Periodo, "Periodo")
+    };
+}
 
 <div class="mb-3">
     <h1 class="page-title mb-2">Hola, @Model.Nombre</h1>
@@ -13,30 +21,9 @@
     }
 </div>
 
-<div class="matricula-banner mb-4">
-    Matrícula abierta hasta el 20 de octubre. ¡Aún tienes cursos por inscribir!
-</div>
+@await Component.InvokeAsync("EstadoPeriodo")
 
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card p-3 h-100">
-            <div class="stat">@Model.Creditos</div>
-            <div class="text-muted">Créditos matriculados</div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card p-3 h-100">
-            <div class="stat">@Model.Cursos</div>
-            <div class="text-muted">Cursos inscritos</div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card p-3 h-100">
-            <div class="stat">@Model.Periodo</div>
-            <div class="text-muted">Periodo</div>
-        </div>
-    </div>
-</div>
+@await Component.InvokeAsync("IndicadoresKpi", new { items = kpis })
 
 <div class="row g-3">
     <div class="col-md-6">
@@ -50,10 +37,14 @@
     </div>
     <div class="col-md-6">
         <div class="card p-4 h-100">
-            <h2 class="h5 fw-bold page-title">Mis cursos</h2>
-            <p class="text-muted mb-3">Consultar los cursos que ya inscribí</p>
-            <div class="mt-auto">
+            <h2 class="h5 fw-bold page-title">Mis cursos y comprobante PDF</h2>
+            <p class="text-muted mb-3">Consultar cursos inscritos, retirar o descargar comprobante oficial PDF</p>
+            <div class="mt-auto d-flex flex-wrap gap-2">
                 <a class="btn btn-primary" asp-controller="Matricula" asp-action="MisCursos">Ver mis cursos</a>
+                @if (Model.Cursos > 0)
+                {
+                    <a class="btn btn-outline-primary" asp-controller="Matricula" asp-action="ComprobantePdf">Descargar PDF</a>
+                }
             </div>
         </div>
     </div>

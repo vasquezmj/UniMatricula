@@ -101,8 +101,13 @@ public class AccountController : Controller
             return Redirect(returnUrl);
 
         var user = await _userManager.FindByEmailAsync(model.Email);
-        if (user != null && await _userManager.IsInRoleAsync(user, "Admin"))
-            return RedirectToAction("Index", "AdminPanel");
+        if (user != null)
+        {
+            if (await _userManager.IsInRoleAsync(user, "Admin"))
+                return RedirectToAction("Index", "AdminPanel");
+            if (await _userManager.IsInRoleAsync(user, "Docente"))
+                return Redirect("/Docente");
+        }
 
         return RedirectToAction("Index", "Estudiante");
     }
